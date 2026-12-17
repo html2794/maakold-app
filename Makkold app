@@ -1,0 +1,1226 @@
+&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;uz&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot; /&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no&quot; /&gt;
+  &lt;title&gt;Makkold — Telegram Mini App&lt;/title&gt;
+  &lt;script src=&quot;https://cdn.tailwindcss.com/3.4.17&quot;&gt;&lt;/script&gt;
+  &lt;script src=&quot;https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js&quot;&gt;&lt;/script&gt;
+  &lt;script src=&quot;https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js&quot;&gt;&lt;/script&gt;
+  &lt;script src=&quot;https://telegram.org/js/telegram-web-app.js&quot;&gt;&lt;/script&gt;
+  &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.googleapis.com&quot; /&gt;
+  &lt;link rel=&quot;preconnect&quot; href=&quot;https://fonts.gstatic.com&quot; crossorigin /&gt;
+  &lt;link href=&quot;https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap&quot; rel=&quot;stylesheet&quot; /&gt;
+  &lt;style&gt;
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: &#39;Inter&#39;, -apple-system, BlinkMacSystemFont, &#39;Segoe UI&#39;, Roboto, sans-serif;
+      background: #e9eef0;
+      color: #111827;
+      min-height: 100vh;
+    }
+    .app-shell {
+      width: 100%;
+      max-width: 460px;
+      margin: 0 auto;
+      min-height: 100vh;
+      background: #f4f6f7;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 12px 40px rgba(15, 23, 42, 0.09);
+    }
+    @media (min-width: 640px) {
+      body { padding: 16px 0; }
+      .app-shell {
+        min-height: calc(100vh - 32px);
+        max-height: 920px;
+        border-radius: 28px;
+        overflow: hidden;
+      }
+    }
+    .module-card {
+      background: #ffffff;
+      border-radius: 18px;
+      border: 1px solid #eceff1;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+    .module-card:hover {
+      border-color: #d7e8e4;
+      box-shadow: 0 6px 16px rgba(27, 109, 96, 0.08);
+    }
+    .module-card:active {
+      transform: scale(0.96);
+    }
+    .icon-box {
+      background: #e6f4f1;
+      color: #1b6d60;
+      border-radius: 16px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .count-badge {
+      position: absolute;
+      right: -8px;
+      bottom: -8px;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      color: #1f2937;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.06);
+    }
+    .new-badge {
+      position: absolute;
+      top: -9px;
+      right: -12px;
+      background: #111827;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.01em;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    }
+    .lime-pill {
+      background: #dbf59e;
+      color: #111827;
+    }
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding-bottom: 88px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .scroll-area::-webkit-scrollbar { width: 4px; }
+    .scroll-area::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+    .bottom-nav {
+      position: sticky;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid #e8ecef;
+      z-index: 30;
+    }
+    .modal-backdrop {
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+    }
+    .fade-in {
+      animation: fadeIn 0.18s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class=&quot;app-shell&quot; id=&quot;appShell&quot;&gt;
+    &lt;!-- Top Header --&gt;
+    &lt;header class=&quot;bg-white border-b border-gray-100 px-4 py-3 flex items-center justify-between sticky top-0 z-20&quot;&gt;
+      &lt;div class=&quot;flex items-center gap-3 min-w-0&quot;&gt;
+        &lt;button id=&quot;homeLogoBtn&quot; class=&quot;w-10 h-10 rounded-xl lime-pill flex items-center justify-center shrink-0 shadow-sm active:scale-95 transition&quot; title=&quot;Бош саҳифа&quot;&gt;
+          &lt;svg width=&quot;22&quot; height=&quot;22&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;#111827&quot; stroke-width=&quot;2.3&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;&gt;
+            &lt;path d=&quot;M4 17c4-2 6-10 10-12&quot;&gt;&lt;/path&gt;
+            &lt;path d=&quot;M7 19c4-2 6-10 10-12&quot;&gt;&lt;/path&gt;
+            &lt;path d=&quot;M10 21c4-2 6-10 10-12&quot;&gt;&lt;/path&gt;
+            &lt;circle cx=&quot;19&quot; cy=&quot;5&quot; r=&quot;1.5&quot; fill=&quot;#111827&quot;&gt;&lt;/circle&gt;
+          &lt;/svg&gt;
+        &lt;/button&gt;
+        &lt;div class=&quot;min-w-0&quot;&gt;
+          &lt;p class=&quot;text-xs text-gray-500 leading-tight&quot;&gt;Салом&lt;/p&gt;
+          &lt;button id=&quot;branchSelectorBtn&quot; class=&quot;flex items-center gap-1 text-[15px] font-bold text-gray-900 truncate max-w-[190px] hover:text-teal-800 transition&quot;&gt;
+            &lt;span id=&quot;currentBranchLabel&quot; class=&quot;truncate&quot;&gt;Makkold&lt;/span&gt;
+            &lt;i data-lucide=&quot;chevron-down&quot; class=&quot;w-4 h-4 shrink-0 text-gray-600&quot;&gt;&lt;/i&gt;
+          &lt;/button&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;flex items-center gap-1.5&quot;&gt;
+        &lt;button id=&quot;notifBtn&quot; class=&quot;relative w-10 h-10 rounded-xl hover:bg-gray-100 flex items-center justify-center text-gray-700 transition&quot; title=&quot;Билдиришномалар&quot;&gt;
+          &lt;i data-lucide=&quot;bell&quot; class=&quot;w-5 h-5&quot;&gt;&lt;/i&gt;
+          &lt;span id=&quot;notifDot&quot; class=&quot;absolute top-2 right-2.5 w-2 h-2 rounded-full bg-rose-500&quot;&gt;&lt;/span&gt;
+        &lt;/button&gt;
+        &lt;button id=&quot;settingsBtn&quot; class=&quot;w-10 h-10 rounded-xl hover:bg-gray-100 flex items-center justify-center text-gray-700 transition&quot; title=&quot;Созламалар&quot;&gt;
+          &lt;i data-lucide=&quot;settings&quot; class=&quot;w-5 h-5&quot;&gt;&lt;/i&gt;
+        &lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/header&gt;
+
+    <!-- Main Content Area -->
+    <main class="scroll-area" id="mainScroll">
+      <!-- Dynamic view renders here -->
+      <div id="viewContainer" class="p-4"></div>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav px-3 py-2 flex items-center justify-around">
+      <button data-tab="home" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl transition">
+        <span class="nav-pill px-4 py-1 rounded-full flex items-center justify-center">
+          <i data-lucide="home" class="w-5 h-5"></i>
+        </span>
+        <span class="text-[11px] font-semibold">Бош саҳифа</span>
+      </button>
+      <button data-tab="products" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl transition">
+        <span class="nav-pill px-4 py-1 rounded-full flex items-center justify-center">
+          <i data-lucide="package" class="w-5 h-5"></i>
+        </span>
+        <span class="text-[11px] font-semibold">Маҳсулотлар</span>
+      </button>
+      <button data-tab="reports" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl transition">
+        <span class="nav-pill px-4 py-1 rounded-full flex items-center justify-center">
+          <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        </span>
+        <span class="text-[11px] font-semibold">Ҳисобот</span>
+      </button>
+      <button data-tab="more" class="nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-2xl transition">
+        <span class="nav-pill px-4 py-1 rounded-full flex items-center justify-center">
+          <i data-lucide="layout-grid" class="w-5 h-5"></i>
+        </span>
+        <span class="text-[11px] font-semibold">Илова</span>
+      </button>
+    </nav>
+
+    <!-- Modal Overlay -->
+    <div id="modalOverlay" class="hidden fixed inset-0 z-50 modal-backdrop flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div id="modalCard" class="bg-white w-full max-w-[460px] rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[85vh] overflow-y-auto fade-in"></div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[60] bg-gray-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-lime-300"></i>
+      <span id="toastText">Сақланди</span>
+    </div>
+  &lt;/div&gt;
+
+  &lt;script&gt;
+    // Safe Telegram WebApp initialization
+    try {
+      if (window.Telegram &amp;&amp; window.Telegram.WebApp) {
+        window.Telegram.WebApp.ready();
+        window.Telegram.WebApp.expand();
+      }
+    } catch (e) {}
+
+    const STORAGE_KEY = &#39;makkold_factory_tma_v2&#39;;
+
+    const DEFAULT_DATA = {
+      branch: &#39;Makkold&#39;,
+      branches: [
+        { id: &#39;b1&#39;, name: &#39;Makkold&#39;, city: &#39;Самарқанд&#39;, manager: &#39;Асосий филиал&#39;, lines: 1, status: &#39;Фаол&#39; }
+      ],
+      notifications: [],
+      products: [],
+      rawMaterials: [],
+      packaging: [],
+      production: [],
+      orders: [],
+      employees: [],
+      cash: [],
+      debts: [],
+      quality: [],
+      logistics: [],
+      weeklyOutput: [0, 0, 0, 0, 0, 0, 0]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    let state = loadState();
+    let currentTab = &#39;home&#39;;
+    let currentModule = null;
+    let searchQuery = &#39;&#39;;
+    let chartInstances = [];
+
+    function fmtMoney(n) {
+      return Number(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, &#39; &#39;) + &#39; сўм&#39;;
+    }
+
+    function fmtNum(n) {
+      return Number(n || 0).toString().replace(/\B(?=(\d{3})+(?!\d))/g, &#39; &#39;);
+    }
+
+    function showToast(text) {
+      const el = document.getElementById(&#39;toast&#39;);
+      document.getElementById(&#39;toastText&#39;).textContent = text;
+      el.classList.remove(&#39;hidden&#39;);
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() =&gt; el.classList.add(&#39;hidden&#39;), 2400);
+    }
+
+    function destroyCharts() {
+      chartInstances.forEach(c =&gt; { try { c.destroy(); } catch (e) {} });
+      chartInstances = [];
+    }
+
+    function getModules() {
+      return [
+        { id: &#39;warehouse&#39;, label: &#39;Омбор бўлими&#39;, icon: &#39;warehouse&#39;, count: state.products.length, isNew: false },
+        { id: &#39;raw&#39;, label: &#39;Хом ашё кирими&#39;, icon: &#39;boxes&#39;, count: state.rawMaterials.length, isNew: true },
+        { id: &#39;employees&#39;, label: &#39;Ходимлар бўлими&#39;, icon: &#39;users&#39;, count: state.employees.length, isNew: false },
+        { id: &#39;sales&#39;, label: &#39;Савдо бўлими&#39;, icon: &#39;shopping-cart&#39;, count: state.orders.filter(o =&gt; o.status !== &#39;Етказилди&#39;).length, isNew: false },
+        { id: &#39;production&#39;, label: &#39;Ишлаб чиқариш&#39;, icon: &#39;factory&#39;, count: state.production.length, isNew: false },
+        { id: &#39;cash&#39;, label: &#39;Касса бўлими&#39;, icon: &#39;wallet&#39;, count: state.cash.length, isNew: false },
+        { id: &#39;finance&#39;, label: &#39;Молиявий бошқарув&#39;, icon: &#39;calculator&#39;, count: 1, isNew: false },
+        { id: &#39;orders&#39;, label: &#39;Буюртмалар&#39;, icon: &#39;clipboard-list&#39;, count: state.orders.length, isNew: false },
+        { id: &#39;debts&#39;, label: &#39;Қарздорлик&#39;, icon: &#39;calendar-clock&#39;, count: state.debts.filter(d =&gt; d.status !== &#39;Тўланди&#39;).length, isNew: false },
+        { id: &#39;reports&#39;, label: &#39;Ҳисобот&#39;, icon: &#39;bar-chart-2&#39;, count: 1, isNew: false },
+        { id: &#39;packaging&#39;, label: &#39;Қадоқлаш&#39;, icon: &#39;package-check&#39;, count: state.packaging.length, isNew: false },
+        { id: &#39;quality&#39;, label: &#39;Сифат назорати&#39;, icon: &#39;shield-check&#39;, count: state.quality.length, isNew: true },
+        { id: &#39;logistics&#39;, label: &#39;Логистика&#39;, icon: &#39;truck&#39;, count: state.logistics.length, isNew: false },
+        { id: &#39;branches&#39;, label: &#39;Филиаллар&#39;, icon: &#39;building-2&#39;, count: state.branches.length, isNew: true },
+        { id: &#39;guide&#39;, label: &#39;Йўриқнома&#39;, icon: &#39;help-circle&#39;, count: 1, isNew: false }
+      ];
+    }
+
+    function updateNavHighlight() {
+      document.querySelectorAll(&#39;.nav-btn&#39;).forEach(btn =&gt; {
+        const active = btn.dataset.tab === currentTab &amp;&amp; !currentModule;
+        const pill = btn.querySelector(&#39;.nav-pill&#39;);
+        if (active) {
+          pill.classList.add(&#39;lime-pill&#39;);
+          btn.classList.add(&#39;text-gray-900&#39;);
+          btn.classList.remove(&#39;text-gray-500&#39;);
+        } else {
+          pill.classList.remove(&#39;lime-pill&#39;);
+          btn.classList.remove(&#39;text-gray-900&#39;);
+          btn.classList.add(&#39;text-gray-500&#39;);
+        }
+      });
+      document.getElementById(&#39;currentBranchLabel&#39;).textContent = state.branch;
+      const unread = state.notifications.some(n =&gt; !n.read);
+      document.getElementById(&#39;notifDot&#39;).classList.toggle(&#39;hidden&#39;, !unread);
+    }
+
+    function render() {
+      destroyCharts();
+      updateNavHighlight();
+      const container = document.getElementById(&#39;viewContainer&#39;);
+      if (currentModule) {
+        container.innerHTML = renderModuleView(currentModule);
+        if (currentModule === &#39;reports&#39;) setTimeout(initReportCharts, 30);
+      } else if (currentTab === &#39;home&#39;) {
+        container.innerHTML = renderHome();
+      } else if (currentTab === &#39;products&#39;) {
+        container.innerHTML = renderProductsTab();
+      } else if (currentTab === &#39;reports&#39;) {
+        container.innerHTML = renderReportsTab();
+        setTimeout(initReportCharts, 30);
+      } else if (currentTab === &#39;more&#39;) {
+        container.innerHTML = renderMoreTab();
+      }
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+      bindDynamicEvents();
+    }
+
+    function renderHome() {
+      const modules = getModules();
+      const lowCount = state.products.filter(p =&gt; p.stock &lt;= p.minStock).length;
+      const todayProd = state.production
+        .filter(p =&gt; p.date === &#39;2026-12-17&#39;)
+        .reduce((s, p) =&gt; s + Number(p.kg || 0), 0);
+      const totalOrdersSum = state.orders.reduce((s, o) =&gt; s + Number(o.sum || 0), 0);
+
+      return `
+        &lt;div class=&quot;fade-in&quot;&gt;
+          &lt;!-- Compact live summary strip --&gt;
+          &lt;div class=&quot;grid grid-cols-3 gap-2.5 mb-4&quot;&gt;
+            &lt;div class=&quot;bg-white rounded-2xl p-3 border border-gray-100 shadow-sm&quot;&gt;
+              &lt;p class=&quot;text-[11px] text-gray-500&quot;&gt;Бугунги ишлаб чиқ.&lt;/p&gt;
+              &lt;p class=&quot;text-sm font-bold text-gray-900 mt-0.5&quot;&gt;${fmtNum(todayProd)} кг&lt;/p&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;bg-white rounded-2xl p-3 border border-gray-100 shadow-sm&quot;&gt;
+              &lt;p class=&quot;text-[11px] text-gray-500&quot;&gt;Буюртмалар&lt;/p&gt;
+              &lt;p class=&quot;text-sm font-bold text-teal-800 mt-0.5&quot;&gt;${Math.round(totalOrdersSum / 1000000)} млн&lt;/p&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;bg-white rounded-2xl p-3 border ${lowCount &gt; 0 ? &#39;border-amber-200 bg-amber-50/40&#39; : &#39;border-gray-100&#39;} shadow-sm&quot;&gt;
+              &lt;p class=&quot;text-[11px] text-gray-500&quot;&gt;Камайган тур&lt;/p&gt;
+              &lt;p class=&quot;text-sm font-bold ${lowCount &gt; 0 ? &#39;text-amber-700&#39; : &#39;text-gray-900&#39;} mt-0.5&quot;&gt;${lowCount} та&lt;/p&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;div class=&quot;flex items-center justify-between mb-3 px-0.5&quot;&gt;
+            &lt;h2 class=&quot;text-[17px] font-bold text-gray-900&quot;&gt;Бўлимлар&lt;/h2&gt;
+            &lt;span class=&quot;text-[11px] font-medium text-gray-500&quot;&gt;Самарқанд&lt;/span&gt;
+          &lt;/div&gt;
+
+          &lt;!-- 3-Column Reference Grid --&gt;
+          &lt;div class=&quot;grid grid-cols-3 gap-3&quot;&gt;
+            ${modules.map(m =&gt; `
+              &lt;button data-open-module=&quot;${m.id}&quot; class=&quot;module-card p-3 flex flex-col items-center justify-between min-h-[126px] text-center&quot;&gt;
+                &lt;div class=&quot;icon-box w-14 h-14 mt-1&quot;&gt;
+                  ${m.isNew ? `&lt;span class=&quot;new-badge&quot;&gt;Янги&lt;/span&gt;` : &#39;&#39;}
+                  &lt;i data-lucide=&quot;${m.icon}&quot; class=&quot;w-6 h-6&quot;&gt;&lt;/i&gt;
+                  &lt;span class=&quot;count-badge&quot;&gt;${m.count}&lt;/span&gt;
+                &lt;/div&gt;
+                &lt;span class=&quot;text-[12.5px] font-semibold text-gray-800 leading-tight mt-3&quot;&gt;${m.label}&lt;/span&gt;
+              &lt;/button&gt;
+            `).join(&#39;&#39;)}
+          &lt;/div&gt;
+        &lt;/div&gt;
+      `;
+    }
+
+    function renderProductsTab() {
+      const q = searchQuery.toLowerCase().trim();
+      const filtered = state.products.filter(p =&gt;
+        !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)
+      );
+      return `
+        &lt;div class=&quot;fade-in space-y-3&quot;&gt;
+          &lt;div class=&quot;flex items-center justify-between&quot;&gt;
+            &lt;h2 class=&quot;text-lg font-bold text-gray-900&quot;&gt;Маҳсулотлар&lt;/h2&gt;
+            &lt;button data-add=&quot;product&quot; class=&quot;lime-pill px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1 shadow-sm active:scale-95 transition&quot;&gt;
+              &lt;i data-lucide=&quot;plus&quot; class=&quot;w-4 h-4&quot;&gt;&lt;/i&gt; Қўшиш
+            &lt;/button&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;relative&quot;&gt;
+            &lt;i data-lucide=&quot;search&quot; class=&quot;w-4 h-4 text-gray-400 absolute left-3.5 top-3&quot;&gt;&lt;/i&gt;
+            &lt;input id=&quot;searchInput&quot; value=&quot;${searchQuery}&quot; placeholder=&quot;Маҳсулот номи ёки туркуми...&quot; class=&quot;w-full bg-white border border-gray-200 rounded-xl pl-10 pr-4 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;space-y-2.5&quot;&gt;
+            ${filtered.map(p =&gt; {
+              const low = p.stock &lt;= p.minStock;
+              return `
+                &lt;div class=&quot;bg-white rounded-2xl p-3.5 border border-gray-100 shadow-sm flex items-center justify-between gap-3&quot;&gt;
+                  &lt;div class=&quot;min-w-0&quot;&gt;
+                    &lt;div class=&quot;flex items-center gap-2&quot;&gt;
+                      &lt;p class=&quot;font-bold text-sm text-gray-900 truncate&quot;&gt;${p.name}&lt;/p&gt;
+                      &lt;span class=&quot;text-[10px] font-semibold px-2 py-0.5 rounded-full ${low ? &#39;bg-amber-100 text-amber-800&#39; : &#39;bg-emerald-50 text-emerald-700&#39;}&quot;&gt;${low ? &#39;Камайган&#39; : &#39;Етарли&#39;}&lt;/span&gt;
+                    &lt;/div&gt;
+                    &lt;p class=&quot;text-xs text-gray-500 mt-0.5&quot;&gt;${p.category} • ${p.weight}&lt;/p&gt;
+                    &lt;p class=&quot;text-xs font-semibold text-teal-800 mt-1&quot;&gt;${fmtMoney(p.price)} / дона&lt;/p&gt;
+                  &lt;/div&gt;
+                  &lt;div class=&quot;text-right shrink-0&quot;&gt;
+                    &lt;p class=&quot;text-base font-bold text-gray-900&quot;&gt;${fmtNum(p.stock)}&lt;/p&gt;
+                    &lt;p class=&quot;text-[11px] text-gray-400&quot;&gt;дона омборда&lt;/p&gt;
+                    &lt;div class=&quot;flex items-center justify-end gap-1 mt-1.5&quot;&gt;
+                      &lt;button data-stock-delta=&quot;-50&quot; data-id=&quot;${p.id}&quot; class=&quot;w-7 h-7 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs flex items-center justify-center&quot;&gt;−50&lt;/button&gt;
+                      &lt;button data-stock-delta=&quot;50&quot; data-id=&quot;${p.id}&quot; class=&quot;w-7 h-7 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 font-bold text-xs flex items-center justify-center&quot;&gt;+50&lt;/button&gt;
+                    &lt;/div&gt;
+                  &lt;/div&gt;
+                &lt;/div&gt;
+              `;
+            }).join(&#39;&#39;) || `&lt;p class=&quot;text-center text-sm text-gray-400 py-8&quot;&gt;Ҳозирча маҳсулот йўқ. «Қўшиш» тугмаси орқали қўшинг.&lt;/p&gt;`}
+          &lt;/div&gt;
+        &lt;/div&gt;
+      `;
+    }
+
+    function renderReportsTab() {
+      const income = state.cash.filter(c =&gt; c.type === &#39;Кирим&#39;).reduce((s, c) =&gt; s + Number(c.amount), 0);
+      const expense = state.cash.filter(c =&gt; c.type === &#39;Чиқим&#39;).reduce((s, c) =&gt; s + Number(c.amount), 0);
+      const profit = income - expense;
+      const totalOutput = state.weeklyOutput.reduce((a, b) =&gt; a + b, 0);
+
+      return `
+        &lt;div class=&quot;fade-in space-y-4&quot;&gt;
+          &lt;div class=&quot;flex items-center justify-between&quot;&gt;
+            &lt;h2 class=&quot;text-lg font-bold text-gray-900&quot;&gt;Ҳисобот ва таҳлил&lt;/h2&gt;
+            &lt;button id=&quot;exportCsvBtn&quot; class=&quot;bg-white border border-gray-200 px-3 py-2 rounded-xl text-xs font-semibold text-gray-800 flex items-center gap-1.5 hover:bg-gray-50 active:scale-95 transition&quot;&gt;
+              &lt;i data-lucide=&quot;download&quot; class=&quot;w-3.5 h-3.5&quot;&gt;&lt;/i&gt; CSV
+            &lt;/button&gt;
+          &lt;/div&gt;
+
+          &lt;div class=&quot;grid grid-cols-2 gap-2.5&quot;&gt;
+            &lt;div class=&quot;bg-white rounded-2xl p-3.5 border border-gray-100 shadow-sm&quot;&gt;
+              &lt;p class=&quot;text-xs text-gray-500&quot;&gt;Ҳафталик ишлаб чиқ.&lt;/p&gt;
+              &lt;p class=&quot;text-lg font-bold text-gray-900 mt-1&quot;&gt;${fmtNum(totalOutput)} кг&lt;/p&gt;
+              &lt;span class=&quot;text-[11px] font-semibold text-emerald-600&quot;&gt;+8.4% ўтган ҳафтадан&lt;/span&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;bg-white rounded-2xl p-3.5 border border-gray-100 shadow-sm&quot;&gt;
+              &lt;p class=&quot;text-xs text-gray-500&quot;&gt;Касса қолдиғи&lt;/p&gt;
+              &lt;p class=&quot;text-lg font-bold ${profit &gt;= 0 ? &#39;text-teal-800&#39; : &#39;text-rose-600&#39;} mt-1&quot;&gt;${Math.round(profit / 1000000)} млн&lt;/p&gt;
+              &lt;span class=&quot;text-[11px] text-gray-500&quot;&gt;Кирим: ${Math.round(income / 1000000)} млн&lt;/span&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;div class=&quot;bg-white rounded-2xl p-4 border border-gray-100 shadow-sm&quot;&gt;
+            &lt;h3 class=&quot;text-sm font-bold text-gray-900 mb-3&quot;&gt;7 кунлик ишлаб чиқариш (кг)&lt;/h3&gt;
+            &lt;div class=&quot;relative h-52&quot;&gt;
+              &lt;canvas id=&quot;outputChart&quot;&gt;&lt;/canvas&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;div class=&quot;bg-white rounded-2xl p-4 border border-gray-100 shadow-sm&quot;&gt;
+            &lt;h3 class=&quot;text-sm font-bold text-gray-900 mb-3&quot;&gt;Омбордаги маҳсулот улуши&lt;/h3&gt;
+            &lt;div class=&quot;relative h-52&quot;&gt;
+              &lt;canvas id=&quot;shareChart&quot;&gt;&lt;/canvas&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      `;
+    }
+
+    function initReportCharts() {
+      const ctx1 = document.getElementById(&#39;outputChart&#39;);
+      if (ctx1) {
+        chartInstances.push(new Chart(ctx1, {
+          type: &#39;bar&#39;,
+          data: {
+            labels: [&#39;Ду&#39;, &#39;Се&#39;, &#39;Чо&#39;, &#39;Па&#39;, &#39;Жу&#39;, &#39;Ша&#39;, &#39;Як&#39;],
+            datasets: [{
+              label: &#39;Ишлаб чиқариш (кг)&#39;,
+              data: state.weeklyOutput,
+              backgroundColor: &#39;#1b6d60&#39;,
+              borderRadius: 8,
+              borderSkipped: false
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { beginAtZero: true, grid: { color: &#39;#f1f5f9&#39; } },
+              x: { grid: { display: false } }
+            }
+          }
+        }));
+      }
+
+      const ctx2 = document.getElementById(&#39;shareChart&#39;);
+      if (ctx2) {
+        const cats = {};
+        state.products.forEach(p =&gt; {
+          cats[p.category] = (cats[p.category] || 0) + Number(p.stock || 0);
+        });
+        chartInstances.push(new Chart(ctx2, {
+          type: &#39;doughnut&#39;,
+          data: {
+            labels: Object.keys(cats),
+            datasets: [{
+              data: Object.values(cats),
+              backgroundColor: [&#39;#1b6d60&#39;, &#39;#94d66b&#39;, &#39;#0f766e&#39;, &#39;#d9f99d&#39;, &#39;#64748b&#39;],
+              borderWidth: 2,
+              borderColor: &#39;#ffffff&#39;
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: &#39;bottom&#39;, labels: { boxWidth: 10, font: { size: 11 } } }
+            },
+            cutout: &#39;62%&#39;
+          }
+        }));
+      }
+    }
+
+    function renderMoreTab() {
+      const modules = getModules();
+      return `
+        &lt;div class=&quot;fade-in space-y-3&quot;&gt;
+          &lt;h2 class=&quot;text-lg font-bold text-gray-900&quot;&gt;Барча бўлимлар&lt;/h2&gt;
+          &lt;div class=&quot;bg-white rounded-2xl border border-gray-100 divide-y divide-gray-100 shadow-sm overflow-hidden&quot;&gt;
+            ${modules.map(m =&gt; `
+              &lt;button data-open-module=&quot;${m.id}&quot; class=&quot;w-full px-4 py-3 flex items-center justify-between hover:bg-gray-50 transition text-left&quot;&gt;
+                &lt;div class=&quot;flex items-center gap-3&quot;&gt;
+                  &lt;div class=&quot;icon-box w-10 h-10 rounded-xl&quot;&gt;
+                    &lt;i data-lucide=&quot;${m.icon}&quot; class=&quot;w-5 h-5&quot;&gt;&lt;/i&gt;
+                  &lt;/div&gt;
+                  &lt;div&gt;
+                    &lt;p class=&quot;text-sm font-semibold text-gray-900&quot;&gt;${m.label}&lt;/p&gt;
+                    &lt;p class=&quot;text-[11px] text-gray-500&quot;&gt;${m.count} та ёзув&lt;/p&gt;
+                  &lt;/div&gt;
+                &lt;/div&gt;
+                &lt;i data-lucide=&quot;chevron-right&quot; class=&quot;w-4 h-4 text-gray-400&quot;&gt;&lt;/i&gt;
+              &lt;/button&gt;
+            `).join(&#39;&#39;)}
+          &lt;/div&gt;
+          &lt;button id=&quot;resetDemoBtn&quot; class=&quot;w-full py-3 rounded-2xl bg-white border border-rose-200 text-rose-600 text-xs font-bold hover:bg-rose-50 transition&quot;&gt;
+            Барча маълумотларни тозалаш
+          &lt;/button&gt;
+        &lt;/div&gt;
+      `;
+    }
+
+    function moduleHeader(title, addType) {
+      return `
+        &lt;div class=&quot;flex items-center justify-between mb-4&quot;&gt;
+          &lt;button id=&quot;backBtn&quot; class=&quot;flex items-center gap-1.5 text-sm font-semibold text-gray-700 bg-white border border-gray-200 px-3 py-1.5 rounded-xl hover:bg-gray-50&quot;&gt;
+            &lt;i data-lucide=&quot;arrow-left&quot; class=&quot;w-4 h-4&quot;&gt;&lt;/i&gt; Орқага
+          &lt;/button&gt;
+          &lt;h2 class=&quot;text-base font-bold text-gray-900 truncate px-2&quot;&gt;${title}&lt;/h2&gt;
+          ${addType ? `
+            &lt;button data-add=&quot;${addType}&quot; class=&quot;lime-pill px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1&quot;&gt;
+              &lt;i data-lucide=&quot;plus&quot; class=&quot;w-3.5 h-3.5&quot;&gt;&lt;/i&gt; Қўшиш
+            &lt;/button&gt;
+          ` : `&lt;span class=&quot;w-16&quot;&gt;&lt;/span&gt;`}
+        &lt;/div&gt;
+      `;
+    }
+
+    function renderModuleView(id) {
+      if (id === &#39;warehouse&#39;) {
+        return `&lt;div class=&quot;fade-in&quot;&gt;${moduleHeader(&#39;Омбор бўлими&#39;, &#39;product&#39;)}${renderProductsTab().replace(&#39;&lt;div class=&quot;fade-in space-y-3&quot;&gt;&#39;, &#39;&lt;div class=&quot;space-y-3&quot;&gt;&#39;).replace(/&lt;div class=&quot;flex items-center justify-between&quot;&gt;[\s\S]*?&lt;\/div&gt;/, &#39;&#39;)}&lt;/div&gt;`;
+      }
+      if (id === &#39;raw&#39;) {
+        return `
+          &lt;div class=&quot;fade-in space-y-3&quot;&gt;
+            ${moduleHeader(&#39;Хом ашё кирими&#39;, &#39;raw&#39;)}
+            ${state.rawMaterials.map(r =&gt; `
+              &lt;div class=&quot;bg-white rounded-2xl p-3.5 border border-gray-100 shadow-sm flex items-center justify-between&quot;&gt;
+                &lt;div&gt;
+                  &lt;p class=&quot;font-bold text-sm text-gray-900&quot;&gt;${r.name}&lt;/p&gt;
+                  &lt;p class=&quot;text-xs text-gray-500 mt-0.5&quot;&gt;${r.supplier}&lt;/p&gt;
+                &lt;/div&gt;
+                &lt;div class=&quot;text-right&quot;&gt;
+                  &lt;p class=&quot;text-base font-bold text-teal-800&quot;&gt;${fmtNum(r.qty)} ${r.unit}&lt;/p&gt;
+                  &lt;span class=&quot;text-[10px] font-semibold px-2 py-0.5 rounded-full ${r.status === &#39;Камайган&#39; ? &#39;bg-amber-100 text-amber-800&#39; : &#39;bg-emerald-50 text-emerald-700&#39;}&quot;&gt;${r.status}&lt;/span&gt;
+                &lt;/div&gt;
+              &lt;/div&gt;
+            `).join(&#39;&#39;)}
+          &lt;/div&gt;
+        `;
+      }
+      if (id === &#39;production&#39;) {
+        return `
+          &lt;div class=&quot;fade-in space-y-3&quot;&gt;
+            ${moduleHeader(&#39;Ишлаб чиқариш&#39;, &#39;production&#39;)}
+            ${state.production.map(p =&gt; `
+              &lt;div class=&quot;bg-white rounded-2xl p-3.5 border border-gray-100 shadow-sm&quot;&gt;
+                &lt;div class=&quot;flex items-center justify-between&quot;&gt;
+                  &lt;span class=&quot;text-xs font-bold text-teal-800&quot;&gt;${p.batch} • ${p.line}&lt;/span&gt;
+                  &lt;span class=&quot;text-[10px] font-bold px-2.5 py-0.5 rounded-full ${p.status === &#39;Якунланди&#39; ? &#39;bg-emerald-50 text-emerald-700&#39; : p.status === &#39;Жараёнда&#39; ? &#39;bg-sky-50 text-sky-700&#39; : &#39;bg-gray-100 text-gray-600&#39;}&quot;&gt;${p.status}&lt;/span&gt;
+                &lt;/div&gt;
+                &lt;p class=&quot;font-bold text-sm text-gray-900 mt-1&quot;&gt;${p.product}&lt;/p&gt;
+                &lt;div class=&quot;flex items-center justify-between text-xs text-gray-500 mt-2&quot;&gt;
+                  &lt;span&gt;${p.shift} • ${p.date}&lt;/span&gt;
+                  &lt;span class=&quot;font-bold text-gray-900&quot;&gt;${fmtNum(p.kg)} кг&lt;/span&gt;
+                &lt;/div&gt;
+              &lt;/div&gt;
+            `).join(&#39;&#39;)}
+          &lt;/div&gt;
+        `;
+      }
+      if (id === &#39;orders&#39; || id === &#39;sales&#39;) {
+        return `
+          &lt;div class=&quot;fade-in space-y-3&quot;&gt;
+            ${moduleHeader(id === &#39;sales&#39; ? &#39;Савдо бўлими&#39; : &#39;Буюртмалар&#39;, &#39;order&#39;)}
+            ${state.orders.map(o =&gt; `
+              &lt;div class=&quot;bg-white rounded-2xl p-3.5 border border-gray-100 shadow-sm&quot;&gt;
+                &lt;div class=&quot;flex items-center justify-between&quot;&gt;
+                  &lt;span class=&quot;text-xs font-bold text-gray-500&quot;&gt;${o.code} • ${o.date}&lt;/span&gt;
+                  &lt;button data-cycle-order=&quot;${o.id}&quot; class=&quot;text-[10px] font-bold px-2.5 py-1 rounded-full ${o.status === &#39;Етказилди&#39; ? &#39;bg-emerald-50 text-emerald-700&#39; : o.status === &#39;Йўлда&#39; ? &#39;bg-sky-50 text-sky-700&#39; : o.status === &#39;Қадоқлашда&#39; ? &#39;bg-amber-100 text-amber-800&#39; : &#39;bg-purple-50 text-purple-700&#39;}&quot;&gt;${o.status} ↻&lt;/button&gt;
+                &lt;/div&gt;
+                &lt;p class=&quot;font-bold text-sm text-gray-900 mt-1&quot;&gt;${o.client}&lt;/p&gt;
+                &lt;p class=&quot;text-xs text-gray-500&quot;&gt;${o.items}&lt;/p&gt;
+                &lt;p class=&quot;text-sm font-bold text-teal-800 mt-2&quot;&gt;${fmtMoney(o.sum)}&lt;/p&gt;
+              &lt;/div&gt;
+            `).join(&#39;&#39;)}
+          &lt;/div&gt;
+        `;
+      }
+      if (id === &#39;employees&#39;) {
+        return `
+          &lt;div class=&quot;fade-in space-y-3&quot;&gt;
+            ${moduleHeader(&#39;Ходимлар бўлими&#39;, &#39;employee&#39;)}
+            ${state.employees.map(e =&gt; `
+              &lt;div class=&quot;bg-white rounded-2xl p-3.5 border border-gray-100 shadow-sm flex items-center justify-between&quot;&gt;
+                &lt;div&gt;
+                  &lt;p class=&quot;font-bold text-sm text-gray-900&quot;&gt;${e.name}&lt;/p&gt;
+                  &lt;p class=&quot;text-xs text-gray-500&quot;&gt;${e.role} • ${e.shift}&lt;/p&gt;
+                  &lt;p class=&quot;text-[11px] text-teal-700 mt-0.5&quot;&gt;${e.phone}&lt;/p&gt;
+                &lt;/div&gt;
+                &lt;span class=&quot;text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700&quot;&gt;${e.status}&lt;/span&gt;
+              &lt;/div&gt;
+            `).join(&#39;&#39;)}
+          &lt;/div&gt;
+        `;
+      }
+      if (id === &#39;cash&#39; || id === &#39;finance&#39;) {
+        const inc = state.cash.filter(c =&gt; c.type === &#39;Кирим&#39;).reduce((s, c) =&gt; s + Number(c.amount), 0);
+        const exp = state.cash.filter(c =&gt; c.type === &#39;Чиқим&#39;).reduce((s, c) =&gt; s + Number(c.amount), 0);
+        return `
+          &lt;div class=&quot;fade-in space-y-3&quot;&gt;
+            ${moduleHeader(id === &#39;finance&#39; ? &#39;Молиявий бошқарув&#39; : &#39;Касса бўлими&#39;, &#39;cash&#39;)}
+            &lt;div class=&quot;grid grid-cols-2 gap-2.5&quot;&gt;
+              &lt;div class=&quot;bg-emerald-50 border border-emerald-100 rounded-2xl p-3&quot;&gt;
+                &lt;p class=&quot;text-[11px] text-emerald-700 font-medium&quot;&gt;Жами кирим&lt;/p&gt;
+                &lt;p class=&quot;text-sm font-bold text-emerald-900 mt-0.5&quot;&gt;${fmtMoney(inc)}&lt;/p&gt;
+              &lt;/div&gt;
+              &lt;div class=&quot;bg-rose-50 border border-rose-100 rounded-2xl p-3&quot;&gt;
+                &lt;p class=&quot;text-[11px] text-rose-700 font-medium&quot;&gt;Жами чиқим&lt;/p&gt;
+                &lt;p class=&quot;text-sm font-bold text-rose-900 mt-0.5&quot;&gt;${fmtMoney(exp)}&lt;/p&gt;
+              &lt;/div&gt;
+            &lt;/div&gt;
+            ${state.cash.map(c =&gt; `
+              &lt;div class=&quot;bg-white rounded-2xl p-3.5 border border-gray-100 shadow-sm flex items-center justify-between&quot;&gt;
+                &lt;div&gt;
+                  &lt;p class=&quot;font-bold text-sm text-gray-900&quot;&gt;${c.title}&lt;/p&gt;
+                  &lt;p class=&quot;text-xs text-gray-500&quot;&gt;${c.date} • ${c.method}&lt;/p&gt;
+                &lt;/div&gt;
+                &lt;p class=&quot;text-sm font-bold ${c.type === &#39;Кирим&#39; ? &#39;text-emerald-700&#39; : &#39;text-rose-600&#39;}&quot;&gt;${c.type === &#39;Кирим&#39; ? &#39;+&#39; : &#39;−&#39;}${fmtMoney(c.amount)}&lt;/p&gt;
+              &lt;/div&gt;
+            `).join(&#39;&#39;)}
+          &lt;/div&gt;
+        `;
+      }
+      if (id === &#39;debts&#39;) {
+        return `
+          &lt;div class=&quot;fade-in space-y-3&quot;&gt;
+            ${moduleHeader(&#39;Қарздорлик&#39;, null)}
+            ${state.debts.map(d =&gt; {
+              const rem = Math.max(0, d.total - d.paid);
+              return `
+                &lt;div class=&quot;bg-white rounded-2xl p-3.5 border border-gray-100 shadow-sm&quot;&gt;
+                  &lt;div class=&quot;flex items-center justify-between&quot;&gt;
+                    &lt;p class=&quot;font-bold text-sm text-gray-900&quot;&gt;${d.client}&lt;/p&gt;
+                    &lt;span class=&quot;text-[10px] font-bold px-2.5 py-0.5 rounded-full ${rem === 0 ? &#39;bg-emerald-50 text-emerald-700&#39; : &#39;bg-amber-100 text-amber-800&#39;}&quot;&gt;${d.status}&lt;/span&gt;
+                  &lt;/div&gt;
+                  &lt;p class=&quot;text-xs text-gray-500 mt-1&quot;&gt;Тўлов муддати: ${d.due}&lt;/p&gt;
+                  &lt;div class=&quot;flex items-center justify-between text-xs mt-2 pt-2 border-t border-gray-100&quot;&gt;
+                    &lt;span&gt;Қолдиқ: &lt;strong class=&quot;text-rose-600&quot;&gt;${fmtMoney(rem)}&lt;/strong&gt;&lt;/span&gt;
+                    &lt;span class=&quot;text-gray-500&quot;&gt;Жами: ${fmtMoney(d.total)}&lt;/span&gt;
+                  &lt;/div&gt;
+                &lt;/div&gt;
+              `;
+            }).join(&#39;&#39;)}
+          &lt;/div&gt;
+        `;
+      }
+      if (id === &#39;reports&#39;) {
+        return `&lt;div class=&quot;fade-in&quot;&gt;${moduleHeader(&#39;Ҳисобот&#39;, null)}${renderReportsTab().replace(&#39;&lt;div class=&quot;fade-in space-y-4&quot;&gt;&#39;, &#39;&lt;div class=&quot;space-y-4&quot;&gt;&#39;)}&lt;/div&gt;`;
+      }
+      if (id === &#39;packaging&#39;) {
+        return `
+          &lt;div class=&quot;fade-in space-y-3&quot;&gt;
+            ${moduleHeader(&#39;Қадоқлаш&#39;, null)}
+            ${state.packaging.map(p =&gt; `
+              &lt;div class=&quot;bg-white rounded-2xl p-3.5 border border-gray-100 shadow-sm flex items-center justify-between&quot;&gt;
+                &lt;p class=&quot;font-bold text-sm text-gray-900&quot;&gt;${p.name}&lt;/p&gt;
+                &lt;div class=&quot;text-right&quot;&gt;
+                  &lt;p class=&quot;text-sm font-bold text-teal-800&quot;&gt;${fmtNum(p.qty)} ${p.unit}&lt;/p&gt;
+                  &lt;span class=&quot;text-[10px] font-semibold px-2 py-0.5 rounded-full ${p.status === &#39;Камайган&#39; ? &#39;bg-amber-100 text-amber-800&#39; : &#39;bg-emerald-50 text-emerald-700&#39;}&quot;&gt;${p.status}&lt;/span&gt;
+                &lt;/div&gt;
+              &lt;/div&gt;
+            `).join(&#39;&#39;)}
+          &lt;/div&gt;
+        `;
+      }
+      if (id === &#39;quality&#39;) {
+        return `
+          &lt;div class=&quot;fade-in space-y-3&quot;&gt;
+            ${moduleHeader(&#39;Сифат назорати&#39;, null)}
+            ${state.quality.map(q =&gt; `
+              &lt;div class=&quot;bg-white rounded-2xl p-3.5 border border-gray-100 shadow-sm&quot;&gt;
+                &lt;div class=&quot;flex items-center justify-between&quot;&gt;
+                  &lt;p class=&quot;font-bold text-sm text-gray-900&quot;&gt;Партия: ${q.batch}&lt;/p&gt;
+                  &lt;span class=&quot;text-[10px] font-bold px-2.5 py-0.5 rounded-full ${q.status === &#39;Ўтди&#39; ? &#39;bg-emerald-50 text-emerald-700&#39; : &#39;bg-sky-50 text-sky-700&#39;}&quot;&gt;${q.status}&lt;/span&gt;
+                &lt;/div&gt;
+                &lt;p class=&quot;text-xs text-gray-600 mt-1&quot;&gt;Намлик: &lt;strong&gt;${q.moisture}&lt;/strong&gt; • Брак: &lt;strong&gt;${q.defect}&lt;/strong&gt;&lt;/p&gt;
+                &lt;p class=&quot;text-xs text-gray-500 mt-0.5&quot;&gt;${q.note}&lt;/p&gt;
+              &lt;/div&gt;
+            `).join(&#39;&#39;)}
+          &lt;/div&gt;
+        `;
+      }
+      if (id === &#39;logistics&#39;) {
+        return `
+          &lt;div class=&quot;fade-in space-y-3&quot;&gt;
+            ${moduleHeader(&#39;Логистика&#39;, null)}
+            ${state.logistics.map(l =&gt; `
+              &lt;div class=&quot;bg-white rounded-2xl p-3.5 border border-gray-100 shadow-sm&quot;&gt;
+                &lt;div class=&quot;flex items-center justify-between&quot;&gt;
+                  &lt;p class=&quot;font-bold text-sm text-gray-900&quot;&gt;${l.truck}&lt;/p&gt;
+                  &lt;span class=&quot;text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700&quot;&gt;${l.status}&lt;/span&gt;
+                &lt;/div&gt;
+                &lt;p class=&quot;text-xs text-gray-600 mt-1&quot;&gt;Ҳайдовчи: ${l.driver}&lt;/p&gt;
+                &lt;p class=&quot;text-xs text-gray-500 mt-0.5&quot;&gt;Йўналиш: ${l.route}&lt;/p&gt;
+              &lt;/div&gt;
+            `).join(&#39;&#39;)}
+          &lt;/div&gt;
+        `;
+      }
+      if (id === &#39;branches&#39;) {
+        return `
+          &lt;div class=&quot;fade-in space-y-3&quot;&gt;
+            ${moduleHeader(&#39;Филиаллар&#39;, null)}
+            ${state.branches.map(b =&gt; `
+              &lt;button data-select-branch=&quot;${b.name}&quot; class=&quot;w-full text-left bg-white rounded-2xl p-3.5 border ${state.branch === b.name ? &#39;border-teal-600 ring-1 ring-teal-600/20&#39; : &#39;border-gray-100&#39;} shadow-sm&quot;&gt;
+                &lt;div class=&quot;flex items-center justify-between&quot;&gt;
+                  &lt;p class=&quot;font-bold text-sm text-gray-900&quot;&gt;${b.name}&lt;/p&gt;
+                  &lt;span class=&quot;text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700&quot;&gt;${b.status}&lt;/span&gt;
+                &lt;/div&gt;
+                &lt;p class=&quot;text-xs text-gray-500 mt-1&quot;&gt;${b.city} • Масъул: ${b.manager}&lt;/p&gt;
+              &lt;/button&gt;
+            `).join(&#39;&#39;)}
+          &lt;/div&gt;
+        `;
+      }
+      return `
+        &lt;div class=&quot;fade-in space-y-3&quot;&gt;
+          ${moduleHeader(&#39;Йўриқнома&#39;, null)}
+          &lt;div class=&quot;bg-white rounded-2xl p-4 border border-gray-100 shadow-sm space-y-3 text-sm text-gray-700 leading-relaxed&quot;&gt;
+            &lt;p class=&quot;font-bold text-gray-900&quot;&gt;Telegram Mini App бошқаруви&lt;/p&gt;
+            &lt;p&gt;Ушбу илова макарон фабрикасининг кунлик ишлаб чиқариш, омбор, буюртма, касса ва сифат назоратини бир жойда кузатиш учун мўлжалланган.&lt;/p&gt;
+            &lt;ul class=&quot;list-disc pl-5 space-y-1.5 text-xs text-gray-600&quot;&gt;
+              &lt;li&gt;&lt;strong&gt;Маҳсулот қўшиш:&lt;/strong&gt; Омбор ёки Маҳсулотлар бўлимидан янги тур ва қолдиқ қўшинг.&lt;/li&gt;
+              &lt;li&gt;&lt;strong&gt;Статус ўзгартириш:&lt;/strong&gt; Буюртмаларда статус тугмасини босиб, босқични олдинга суринг.&lt;/li&gt;
+              &lt;li&gt;&lt;strong&gt;Ҳисоботни юклаш:&lt;/strong&gt; Ҳисобот бўлимида CSV тугмаси орқали рўйхатни экспорт қилинг.&lt;/li&gt;
+              &lt;li&gt;&lt;strong&gt;Серверга улаш:&lt;/strong&gt; Ҳозирча маълумотлар браузерда (демо режимда) сақланади. Реал Telegram ботга улаш учун backend API қўшилади.&lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      `;
+    }
+
+    function openModal(html) {
+      const overlay = document.getElementById(&#39;modalOverlay&#39;);
+      const card = document.getElementById(&#39;modalCard&#39;);
+      card.innerHTML = html;
+      overlay.classList.remove(&#39;hidden&#39;);
+      if (window.lucide) lucide.createIcons();
+      overlay.onclick = (e) =&gt; {
+        if (e.target === overlay) closeModal();
+      };
+      const closeBtn = card.querySelector(&#39;[data-close-modal]&#39;);
+      if (closeBtn) closeBtn.onclick = closeModal;
+    }
+
+    function closeModal() {
+      document.getElementById(&#39;modalOverlay&#39;).classList.add(&#39;hidden&#39;);
+    }
+
+    function openAddModal(type) {
+      if (type === &#39;product&#39;) {
+        openModal(`
+          &lt;form id=&quot;addForm&quot; class=&quot;p-5 space-y-3&quot;&gt;
+            &lt;div class=&quot;flex items-center justify-between mb-1&quot;&gt;
+              &lt;h3 class=&quot;text-base font-bold text-gray-900&quot;&gt;Янги маҳсулот қўшиш&lt;/h3&gt;
+              &lt;button type=&quot;button&quot; data-close-modal class=&quot;p-1 text-gray-400 hover:text-gray-700&quot;&gt;&lt;i data-lucide=&quot;x&quot; class=&quot;w-5 h-5&quot;&gt;&lt;/i&gt;&lt;/button&gt;
+            &lt;/div&gt;
+            &lt;input name=&quot;name&quot; required placeholder=&quot;Маҳсулот номи (мас. Бантики)&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+            &lt;div class=&quot;grid grid-cols-2 gap-2.5&quot;&gt;
+              &lt;input name=&quot;weight&quot; required value=&quot;500 г&quot; placeholder=&quot;Вазни&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+              &lt;input name=&quot;category&quot; required value=&quot;Фигурали&quot; placeholder=&quot;Туркум&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;grid grid-cols-2 gap-2.5&quot;&gt;
+              &lt;input name=&quot;stock&quot; type=&quot;number&quot; min=&quot;0&quot; required placeholder=&quot;Миқдор (дона)&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+              &lt;input name=&quot;price&quot; type=&quot;number&quot; min=&quot;0&quot; required placeholder=&quot;Нархи (сўм)&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+            &lt;/div&gt;
+            &lt;button type=&quot;submit&quot; class=&quot;w-full lime-pill font-bold py-3 rounded-xl text-sm mt-2&quot;&gt;Сақлаш&lt;/button&gt;
+          &lt;/form&gt;
+        `);
+        document.getElementById(&#39;addForm&#39;).onsubmit = (e) =&gt; {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const stock = Number(fd.get(&#39;stock&#39;));
+          state.products.unshift({
+            id: &#39;p&#39; + Date.now(),
+            name: fd.get(&#39;name&#39;).trim(),
+            weight: fd.get(&#39;weight&#39;).trim(),
+            category: fd.get(&#39;category&#39;).trim(),
+            stock,
+            minStock: 800,
+            price: Number(fd.get(&#39;price&#39;)),
+            status: stock &lt;= 800 ? &#39;Камайган&#39; : &#39;Етарли&#39;
+          });
+          saveState();
+          closeModal();
+          showToast(&#39;Янги маҳсулот қўшилди&#39;);
+          render();
+        };
+      } else if (type === &#39;production&#39;) {
+        openModal(`
+          &lt;form id=&quot;addForm&quot; class=&quot;p-5 space-y-3&quot;&gt;
+            &lt;div class=&quot;flex items-center justify-between mb-1&quot;&gt;
+              &lt;h3 class=&quot;text-base font-bold text-gray-900&quot;&gt;Янги ишлаб чиқариш партияси&lt;/h3&gt;
+              &lt;button type=&quot;button&quot; data-close-modal class=&quot;p-1 text-gray-400 hover:text-gray-700&quot;&gt;&lt;i data-lucide=&quot;x&quot; class=&quot;w-5 h-5&quot;&gt;&lt;/i&gt;&lt;/button&gt;
+            &lt;/div&gt;
+            ${state.products.length &gt; 0 ? `
+              &lt;select name=&quot;product&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white outline-none focus:border-teal-600&quot;&gt;
+                ${state.products.map(p =&gt; `&lt;option value=&quot;${p.name} (${p.weight})&quot;&gt;${p.name} (${p.weight})&lt;/option&gt;`).join(&#39;&#39;)}
+              &lt;/select&gt;
+            ` : `
+              &lt;input name=&quot;product&quot; required placeholder=&quot;Маҳсулот номи (мас. Спагетти 500 г)&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+            `}
+            &lt;div class=&quot;grid grid-cols-2 gap-2.5&quot;&gt;
+              &lt;select name=&quot;line&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white outline-none focus:border-teal-600&quot;&gt;
+                &lt;option&gt;Линия №1&lt;/option&gt;
+                &lt;option&gt;Линия №2&lt;/option&gt;
+                &lt;option&gt;Линия №3&lt;/option&gt;
+              &lt;/select&gt;
+              &lt;input name=&quot;kg&quot; type=&quot;number&quot; min=&quot;10&quot; required placeholder=&quot;Ҳажм (кг)&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+            &lt;/div&gt;
+            &lt;button type=&quot;submit&quot; class=&quot;w-full lime-pill font-bold py-3 rounded-xl text-sm mt-2&quot;&gt;Партия яратиш&lt;/button&gt;
+          &lt;/form&gt;
+        `);
+        document.getElementById(&#39;addForm&#39;).onsubmit = (e) =&gt; {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          const kg = Number(fd.get(&#39;kg&#39;));
+          state.production.unshift({
+            id: &#39;pr&#39; + Date.now(),
+            batch: &#39;B-&#39; + Math.floor(2404 + Math.random() * 500),
+            product: fd.get(&#39;product&#39;),
+            line: fd.get(&#39;line&#39;),
+            kg,
+            shift: &#39;1-смена&#39;,
+            status: &#39;Жараёнда&#39;,
+            date: &#39;2026-12-17&#39;
+          });
+          state.weeklyOutput[6] += kg;
+          saveState();
+          closeModal();
+          showToast(&#39;Партия қўшилди&#39;);
+          render();
+        };
+      } else if (type === &#39;order&#39;) {
+        openModal(`
+          &lt;form id=&quot;addForm&quot; class=&quot;p-5 space-y-3&quot;&gt;
+            &lt;div class=&quot;flex items-center justify-between mb-1&quot;&gt;
+              &lt;h3 class=&quot;text-base font-bold text-gray-900&quot;&gt;Янги буюртма&lt;/h3&gt;
+              &lt;button type=&quot;button&quot; data-close-modal class=&quot;p-1 text-gray-400 hover:text-gray-700&quot;&gt;&lt;i data-lucide=&quot;x&quot; class=&quot;w-5 h-5&quot;&gt;&lt;/i&gt;&lt;/button&gt;
+            &lt;/div&gt;
+            &lt;input name=&quot;client&quot; required placeholder=&quot;Мижоз / дўкон номи&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+            &lt;input name=&quot;items&quot; required placeholder=&quot;Маҳсулотлар (мас. Спагетти, Рожки)&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+            &lt;input name=&quot;sum&quot; type=&quot;number&quot; min=&quot;10000&quot; required placeholder=&quot;Умумий сумма (сўм)&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+            &lt;button type=&quot;submit&quot; class=&quot;w-full lime-pill font-bold py-3 rounded-xl text-sm mt-2&quot;&gt;Буюртма қўшиш&lt;/button&gt;
+          &lt;/form&gt;
+        `);
+        document.getElementById(&#39;addForm&#39;).onsubmit = (e) =&gt; {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          state.orders.unshift({
+            id: &#39;o&#39; + Date.now(),
+            code: &#39;#&#39; + Math.floor(1085 + Math.random() * 900),
+            client: fd.get(&#39;client&#39;).trim(),
+            items: fd.get(&#39;items&#39;).trim(),
+            sum: Number(fd.get(&#39;sum&#39;)),
+            status: &#39;Янги&#39;,
+            date: &#39;2026-12-17&#39;
+          });
+          saveState();
+          closeModal();
+          showToast(&#39;Буюртма сақланди&#39;);
+          render();
+        };
+      } else if (type === &#39;cash&#39;) {
+        openModal(`
+          &lt;form id=&quot;addForm&quot; class=&quot;p-5 space-y-3&quot;&gt;
+            &lt;div class=&quot;flex items-center justify-between mb-1&quot;&gt;
+              &lt;h3 class=&quot;text-base font-bold text-gray-900&quot;&gt;Касса амалиёти&lt;/h3&gt;
+              &lt;button type=&quot;button&quot; data-close-modal class=&quot;p-1 text-gray-400 hover:text-gray-700&quot;&gt;&lt;i data-lucide=&quot;x&quot; class=&quot;w-5 h-5&quot;&gt;&lt;/i&gt;&lt;/button&gt;
+            &lt;/div&gt;
+            &lt;input name=&quot;title&quot; required placeholder=&quot;Тавсиф (мас. Тўлов)&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+            &lt;div class=&quot;grid grid-cols-2 gap-2.5&quot;&gt;
+              &lt;select name=&quot;type&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white&quot;&gt;
+                &lt;option&gt;Кирим&lt;/option&gt;
+                &lt;option&gt;Чиқим&lt;/option&gt;
+              &lt;/select&gt;
+              &lt;select name=&quot;method&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm bg-white&quot;&gt;
+                &lt;option&gt;Нақд&lt;/option&gt;
+                &lt;option&gt;Ўтказма&lt;/option&gt;
+                &lt;option&gt;Банк&lt;/option&gt;
+              &lt;/select&gt;
+            &lt;/div&gt;
+            &lt;input name=&quot;amount&quot; type=&quot;number&quot; min=&quot;1000&quot; required placeholder=&quot;Сумма (сўм)&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+            &lt;button type=&quot;submit&quot; class=&quot;w-full lime-pill font-bold py-3 rounded-xl text-sm mt-2&quot;&gt;Қўшиш&lt;/button&gt;
+          &lt;/form&gt;
+        `);
+        document.getElementById(&#39;addForm&#39;).onsubmit = (e) =&gt; {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          state.cash.unshift({
+            id: &#39;c&#39; + Date.now(),
+            title: fd.get(&#39;title&#39;).trim(),
+            type: fd.get(&#39;type&#39;),
+            method: fd.get(&#39;method&#39;),
+            amount: Number(fd.get(&#39;amount&#39;)),
+            date: &#39;2026-12-17&#39;
+          });
+          saveState();
+          closeModal();
+          showToast(&#39;Кассага ёзилди&#39;);
+          render();
+        };
+      } else if (type === &#39;raw&#39;) {
+        openModal(`
+          &lt;form id=&quot;addForm&quot; class=&quot;p-5 space-y-3&quot;&gt;
+            &lt;div class=&quot;flex items-center justify-between mb-1&quot;&gt;
+              &lt;h3 class=&quot;text-base font-bold text-gray-900&quot;&gt;Хом ашё кирими&lt;/h3&gt;
+              &lt;button type=&quot;button&quot; data-close-modal class=&quot;p-1 text-gray-400 hover:text-gray-700&quot;&gt;&lt;i data-lucide=&quot;x&quot; class=&quot;w-5 h-5&quot;&gt;&lt;/i&gt;&lt;/button&gt;
+            &lt;/div&gt;
+            &lt;input name=&quot;name&quot; required placeholder=&quot;Хом ашё номи&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+            &lt;input name=&quot;supplier&quot; required placeholder=&quot;Етказиб берувчи&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+            &lt;div class=&quot;grid grid-cols-2 gap-2.5&quot;&gt;
+              &lt;input name=&quot;qty&quot; type=&quot;number&quot; min=&quot;1&quot; required placeholder=&quot;Миқдор&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+              &lt;input name=&quot;unit&quot; value=&quot;кг&quot; required placeholder=&quot;Бирлик&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+            &lt;/div&gt;
+            &lt;button type=&quot;submit&quot; class=&quot;w-full lime-pill font-bold py-3 rounded-xl text-sm mt-2&quot;&gt;Кирим қилиш&lt;/button&gt;
+          &lt;/form&gt;
+        `);
+        document.getElementById(&#39;addForm&#39;).onsubmit = (e) =&gt; {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          state.rawMaterials.unshift({
+            id: &#39;r&#39; + Date.now(),
+            name: fd.get(&#39;name&#39;).trim(),
+            supplier: fd.get(&#39;supplier&#39;).trim(),
+            qty: Number(fd.get(&#39;qty&#39;)),
+            unit: fd.get(&#39;unit&#39;).trim(),
+            status: &#39;Етарли&#39;
+          });
+          saveState();
+          closeModal();
+          showToast(&#39;Хом ашё кирим қилинди&#39;);
+          render();
+        };
+      } else if (type === &#39;employee&#39;) {
+        openModal(`
+          &lt;form id=&quot;addForm&quot; class=&quot;p-5 space-y-3&quot;&gt;
+            &lt;div class=&quot;flex items-center justify-between mb-1&quot;&gt;
+              &lt;h3 class=&quot;text-base font-bold text-gray-900&quot;&gt;Янги ходим қўшиш&lt;/h3&gt;
+              &lt;button type=&quot;button&quot; data-close-modal class=&quot;p-1 text-gray-400 hover:text-gray-700&quot;&gt;&lt;i data-lucide=&quot;x&quot; class=&quot;w-5 h-5&quot;&gt;&lt;/i&gt;&lt;/button&gt;
+            &lt;/div&gt;
+            &lt;input name=&quot;name&quot; required placeholder=&quot;Ф.И.Ш.&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+            &lt;input name=&quot;role&quot; required placeholder=&quot;Лавозим&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+            &lt;input name=&quot;phone&quot; required placeholder=&quot;Телефон рақами&quot; class=&quot;w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-teal-600&quot; /&gt;
+            &lt;button type=&quot;submit&quot; class=&quot;w-full lime-pill font-bold py-3 rounded-xl text-sm mt-2&quot;&gt;Қўшиш&lt;/button&gt;
+          &lt;/form&gt;
+        `);
+        document.getElementById(&#39;addForm&#39;).onsubmit = (e) =&gt; {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          state.employees.unshift({
+            id: &#39;e&#39; + Date.now(),
+            name: fd.get(&#39;name&#39;).trim(),
+            role: fd.get(&#39;role&#39;).trim(),
+            shift: &#39;Кундузги&#39;,
+            phone: fd.get(&#39;phone&#39;).trim(),
+            status: &#39;Ишда&#39;
+          });
+          saveState();
+          closeModal();
+          showToast(&#39;Ходим қўшилди&#39;);
+          render();
+        };
+      }
+    }
+
+    function exportCsv() {
+      const rows = [
+        [&#39;Маҳсулот&#39;, &#39;Туркум&#39;, &#39;Вазни&#39;, &#39;Қолдиқ (дона)&#39;, &#39;Нархи (сўм)&#39;, &#39;Ҳолат&#39;],
+        ...state.products.map(p =&gt; [p.name, p.category, p.weight, p.stock, p.price, p.status])
+      ];
+      const csv = &#39;\uFEFF&#39; + rows.map(r =&gt; r.map(v =&gt; `&quot;${String(v).replace(/&quot;/g, &#39;&quot;&quot;&#39;)}&quot;`).join(&#39;,&#39;)).join(&#39;\n&#39;);
+      const blob = new Blob([csv], { type: &#39;text/csv;charset=utf-8;&#39; });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement(&#39;a&#39;);
+      a.href = url;
+      a.download = &#39;makaron_ombor_hisobot.csv&#39;;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(&#39;CSV ҳисобот юклаб олинди&#39;);
+    }
+
+    function bindDynamicEvents() {
+      document.querySelectorAll(&#39;[data-open-module]&#39;).forEach(btn =&gt; {
+        btn.onclick = () =&gt; {
+          currentModule = btn.dataset.openModule;
+          document.getElementById(&#39;mainScroll&#39;).scrollTop = 0;
+          render();
+        };
+      });
+
+      const backBtn = document.getElementById(&#39;backBtn&#39;);
+      if (backBtn) {
+        backBtn.onclick = () =&gt; {
+          currentModule = null;
+          render();
+        };
+      }
+
+      document.querySelectorAll(&#39;[data-add]&#39;).forEach(btn =&gt; {
+        btn.onclick = () =&gt; openAddModal(btn.dataset.add);
+      });
+
+      const searchInput = document.getElementById(&#39;searchInput&#39;);
+      if (searchInput) {
+        searchInput.oninput = (e) =&gt; {
+          searchQuery = e.target.value;
+          const pos = e.target.selectionStart;
+          render();
+          const newInput = document.getElementById(&#39;searchInput&#39;);
+          if (newInput) {
+            newInput.focus();
+            newInput.setSelectionRange(pos, pos);
+          }
+        };
+      }
+
+      document.querySelectorAll(&#39;[data-stock-delta]&#39;).forEach(btn =&gt; {
+        btn.onclick = () =&gt; {
+          const id = btn.dataset.id;
+          const delta = Number(btn.dataset.stockDelta);
+          const item = state.products.find(p =&gt; p.id === id);
+          if (item) {
+            item.stock = Math.max(0, item.stock + delta);
+            item.status = item.stock &lt;= item.minStock ? &#39;Камайган&#39; : &#39;Етарли&#39;;
+            saveState();
+            render();
+          }
+        };
+      });
+
+      document.querySelectorAll(&#39;[data-cycle-order]&#39;).forEach(btn =&gt; {
+        btn.onclick = () =&gt; {
+          const seq = [&#39;Янги&#39;, &#39;Қадоқлашда&#39;, &#39;Йўлда&#39;, &#39;Етказилди&#39;];
+          const ord = state.orders.find(o =&gt; o.id === btn.dataset.cycleOrder);
+          if (ord) {
+            ord.status = seq[(seq.indexOf(ord.status) + 1) % seq.length];
+            saveState();
+            showToast(&#39;Буюртма ҳолати: &#39; + ord.status);
+            render();
+          }
+        };
+      });
+
+      document.querySelectorAll(&#39;[data-select-branch]&#39;).forEach(btn =&gt; {
+        btn.onclick = () =&gt; {
+          state.branch = btn.dataset.selectBranch;
+          saveState();
+          showToast(&#39;Филиал танланди: &#39; + state.branch);
+          render();
+        };
+      });
+
+      const exportBtn = document.getElementById(&#39;exportCsvBtn&#39;);
+      if (exportBtn) exportBtn.onclick = exportCsv;
+
+      const resetBtn = document.getElementById(&#39;resetDemoBtn&#39;);
+      if (resetBtn) {
+        resetBtn.onclick = () =&gt; {
+          state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+          saveState();
+          showToast(&#39;Маълумотлар тозаланди&#39;);
+          render();
+        };
+      }
+    }
+
+    // Header &amp; Bottom Nav static handlers
+    document.querySelectorAll(&#39;.nav-btn&#39;).forEach(btn =&gt; {
+      btn.onclick = () =&gt; {
+        currentTab = btn.dataset.tab;
+        currentModule = null;
+        document.getElementById(&#39;mainScroll&#39;).scrollTop = 0;
+        render();
+      };
+    });
+
+    document.getElementById(&#39;homeLogoBtn&#39;).onclick = () =&gt; {
+      currentTab = &#39;home&#39;;
+      currentModule = null;
+      render();
+    };
+
+    document.getElementById(&#39;branchSelectorBtn&#39;).onclick = () =&gt; {
+      openModal(`
+        &lt;div class=&quot;p-5 space-y-2.5&quot;&gt;
+          &lt;div class=&quot;flex items-center justify-between mb-1&quot;&gt;
+            &lt;h3 class=&quot;text-base font-bold text-gray-900&quot;&gt;Филиални танланг&lt;/h3&gt;
+            &lt;button type=&quot;button&quot; data-close-modal class=&quot;p-1 text-gray-400 hover:text-gray-700&quot;&gt;&lt;i data-lucide=&quot;x&quot; class=&quot;w-5 h-5&quot;&gt;&lt;/i&gt;&lt;/button&gt;
+          &lt;/div&gt;
+          ${state.branches.map(b =&gt; `
+            &lt;button data-pick-branch=&quot;${b.name}&quot; class=&quot;w-full text-left p-3.5 rounded-2xl border ${state.branch === b.name ? &#39;border-teal-600 bg-teal-50/40&#39; : &#39;border-gray-200&#39;} hover:bg-gray-50 transition&quot;&gt;
+              &lt;p class=&quot;font-bold text-sm text-gray-900&quot;&gt;${b.name}&lt;/p&gt;
+              &lt;p class=&quot;text-xs text-gray-500 mt-0.5&quot;&gt;${b.city}&lt;/p&gt;
+            &lt;/button&gt;
+          `).join(&#39;&#39;)}
+        &lt;/div&gt;
+      `);
+      document.querySelectorAll(&#39;[data-pick-branch]&#39;).forEach(btn =&gt; {
+        btn.onclick = () =&gt; {
+          state.branch = btn.dataset.pickBranch;
+          saveState();
+          closeModal();
+          showToast(state.branch);
+          render();
+        };
+      });
+    };
+
+    document.getElementById(&#39;notifBtn&#39;).onclick = () =&gt; {
+      state.notifications.forEach(n =&gt; n.read = true);
+      saveState();
+      updateNavHighlight();
+      openModal(`
+        &lt;div class=&quot;p-5 space-y-3&quot;&gt;
+          &lt;div class=&quot;flex items-center justify-between&quot;&gt;
+            &lt;h3 class=&quot;text-base font-bold text-gray-900&quot;&gt;Билдиришномалар&lt;/h3&gt;
+            &lt;button type=&quot;button&quot; data-close-modal class=&quot;p-1 text-gray-400 hover:text-gray-700&quot;&gt;&lt;i data-lucide=&quot;x&quot; class=&quot;w-5 h-5&quot;&gt;&lt;/i&gt;&lt;/button&gt;
+          &lt;/div&gt;
+          ${state.notifications.map(n =&gt; `
+            &lt;div class=&quot;p-3 rounded-2xl bg-gray-50 border border-gray-100&quot;&gt;
+              &lt;p class=&quot;text-sm font-semibold text-gray-900&quot;&gt;${n.title}&lt;/p&gt;
+              &lt;p class=&quot;text-xs text-gray-500 mt-0.5&quot;&gt;${n.time}&lt;/p&gt;
+            &lt;/div&gt;
+          `).join(&#39;&#39;)}
+        &lt;/div&gt;
+      `);
+    };
+
+    document.getElementById(&#39;settingsBtn&#39;).onclick = () =&gt; {
+      openModal(`
+        &lt;div class=&quot;p-5 space-y-3&quot;&gt;
+          &lt;div class=&quot;flex items-center justify-between&quot;&gt;
+            &lt;h3 class=&quot;text-base font-bold text-gray-900&quot;&gt;Созламалар&lt;/h3&gt;
+            &lt;button type=&quot;button&quot; data-close-modal class=&quot;p-1 text-gray-400 hover:text-gray-700&quot;&gt;&lt;i data-lucide=&quot;x&quot; class=&quot;w-5 h-5&quot;&gt;&lt;/i&gt;&lt;/button&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;p-3.5 rounded-2xl bg-gray-50 border border-gray-100 text-xs text-gray-600 space-y-1&quot;&gt;
+            &lt;p&gt;&lt;strong class=&quot;text-gray-900&quot;&gt;Филиал:&lt;/strong&gt; ${state.branch}&lt;/p&gt;
+            &lt;p&gt;&lt;strong class=&quot;text-gray-900&quot;&gt;Валюта:&lt;/strong&gt; Ўзбек сўми (UZS)&lt;/p&gt;
+            &lt;p&gt;&lt;strong class=&quot;text-gray-900&quot;&gt;Филиал жойлашуви:&lt;/strong&gt; Самарқанд&lt;/p&gt;
+          &lt;/div&gt;
+          &lt;button id=&quot;modalResetBtn&quot; class=&quot;w-full py-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100 transition&quot;&gt;
+            Маълумотларни қайта тиклаш
+          &lt;/button&gt;
+        &lt;/div&gt;
+      `);
+      document.getElementById(&#39;modalResetBtn&#39;).onclick = () =&gt; {
+        state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+        saveState();
+        closeModal();
+        showToast(&#39;Қайта тикланди&#39;);
+        render();
+      };
+    };
+
+    render();
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
